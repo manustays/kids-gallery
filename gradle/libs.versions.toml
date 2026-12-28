@@ -12,7 +12,7 @@ androidx-print = "1.1.0"
 androidx-swiperefreshlayout = "1.2.0"
 androidx-constraintlayout = "2.2.2"
 androidx-documentfile = "1.1.0"
-androidx-biometric = "1.4.0-alpha02"
+androidx-biometric = "1.4.0"
 #exif
 exif = "1.0.1"
 #Room
