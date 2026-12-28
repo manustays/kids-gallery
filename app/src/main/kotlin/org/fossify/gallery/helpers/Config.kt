@@ -602,4 +602,23 @@ class Config(context: Context) : BaseConfig(context) {
     var showPermissionRationale: Boolean
         get() = prefs.getBoolean(SHOW_PERMISSION_RATIONALE, false)
         set(showPermissionRationale) = prefs.edit().putBoolean(SHOW_PERMISSION_RATIONALE, showPermissionRationale).apply()
+
+    // ===== Kids Gallery =====
+
+    /** The only folders the child may see. Not includedFolders: upstream adds USB drives to that by itself. */
+    var whitelistedFolders: Set<String>
+        get() = prefs.getStringSet("kids_whitelisted_folders", emptySet())!!
+        set(folders) = prefs.edit().putStringSet("kids_whitelisted_folders", folders).apply()
+
+    var allowPinchZoom: Boolean
+        get() = prefs.getBoolean("kids_allow_pinch_zoom", false)
+        set(allow) = prefs.edit().putBoolean("kids_allow_pinch_zoom", allow).apply()
+
+    /** One count for both orientations; upstream's dirColumnCnt sets only the current one. */
+    fun saveFolderColumns(count: Int) =
+        prefs.edit().putInt(DIR_COLUMN_CNT, count).putInt(DIR_LANDSCAPE_COLUMN_CNT, count).apply()
+
+    /** One count for both orientations; upstream's mediaColumnCnt sets only the current one. */
+    fun savePhotoColumns(count: Int) =
+        prefs.edit().putInt(MEDIA_COLUMN_CNT, count).putInt(MEDIA_LANDSCAPE_COLUMN_CNT, count).apply()
 }

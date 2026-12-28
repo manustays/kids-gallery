@@ -75,6 +75,13 @@
             android:parentActivityName=".activities.MediaActivity"
             android:theme="@style/TranslucentTheme" />
 
+        <!-- Opens only after the phone's own unlock, see launchSettings(). -->
+        <activity
+            android:name=".activities.ParentSettingsActivity"
+            android:exported="false"
+            android:label="@string/kids_settings"
+            android:parentActivityName=".activities.MainActivity" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"

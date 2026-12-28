@@ -867,8 +867,9 @@ fun Context.getCachedDirectories(
             folderNoMediaStatuses["$folder/$NOMEDIA"] = true
         }
 
+        val whitelistedFolders = config.whitelistedFolders
         var filteredDirectories = directories.filter {
-            it.path.shouldFolderBeVisible(
+            it.path.isWhitelisted(whitelistedFolders) && it.path.shouldFolderBeVisible(
                 excludedPaths = excludedPaths,
                 includedPaths = includedPaths,
                 showHidden = shouldShowHidden,
@@ -930,17 +931,11 @@ fun Context.getCachedMedia(
         val foldersToScan = if (path.isEmpty()) {
             mediaFetcher.getFoldersToScan()
         } else {
-            arrayListOf(path)
+            // Kids Gallery: also leaves out Favorites and the recycle bin
+            arrayListOf(path).apply { retainAll { it.isWhitelisted(config.whitelistedFolders) } }
         }
 
         var media = ArrayList<Medium>()
-        if (path == FAVORITES) {
-            media.addAll(mediaDB.getFavorites())
-        }
-
-        if (path == RECYCLE_BIN) {
-            media.addAll(getUpdatedDeletedMedia())
-        }
 
         if (config.filterMedia and TYPE_PORTRAITS != 0) {
             val foldersToAdd = ArrayList<String>()

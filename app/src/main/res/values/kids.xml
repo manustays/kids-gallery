@@ -1,7 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Kids Gallery only. Not translated, so upstream translations stay untouched. -->
-    <string name="kids_settings" translatable="false">Parent settings</string>
     <string name="kids_hold_for_settings" translatable="false">Hold to open parent settings</string>
     <string name="kids_ask_grown_up" translatable="false">No photos here yet. Ask a grown-up to choose folders.</string>
+
+    <string name="kids_auth_title" translatable="false">Parent check</string>
+    <string name="kids_auth_settings" translatable="false">Unlock to open settings</string>
+    <string name="kids_auth_time" translatable="false">Unlock to add time</string>
+    <string name="kids_no_lock_title" translatable="false">Set a screen lock first</string>
+    <string name="kids_no_lock_body" translatable="false">Parent settings are protected by the phone\'s screen lock (fingerprint, face, PIN or pattern). Set one up in the phone\'s settings, then try again.</string>
+
+    <string name="kids_next_play" translatable="false">Next play at %1$s</string>
+    <string name="kids_add_time" translatable="false">Add time</string>
+    <string name="kids_add_time_title" translatable="false">Add minutes</string>
+    <string name="kids_minutes" translatable="false">%1$d min</string>
+    <string name="kids_minutes_left" translatable="false">%1$d min left</string>
+
+    <string name="kids_settings" translatable="false">Parent settings</string>
+    <string name="kids_screen_time" translatable="false">Screen time</string>
+    <string name="kids_limit_enabled" translatable="false">Limit daily viewing time</string>
+    <string name="kids_time_left" translatable="false">Time left now</string>
+    <string name="kids_used_up" translatable="false">Used up for today</string>
+    <string name="kids_session_minutes" translatable="false">Minutes per session</string>
+    <string name="kids_two_sessions" translatable="false">Second session each day</string>
+    <string name="kids_gap_hours" translatable="false">Hours between sessions</string>
+    <string name="kids_folders" translatable="false">Folders</string>
+    <string name="kids_choose_folders" translatable="false">Folders the child can see</string>
+    <string name="kids_no_folders" translatable="false">None chosen. The gallery is empty.</string>
+    <string name="kids_folder_label" translatable="false">%1$s (%2$d)\n%3$s</string>
+    <string name="kids_grid" translatable="false">Grid</string>
+    <string name="kids_pinch" translatable="false">Pinch to change grid size</string>
+    <string name="kids_folder_columns" translatable="false">Folder columns</string>
+    <string name="kids_photo_columns" translatable="false">Photo columns</string>
+    <string name="kids_viewing" translatable="false">Viewing</string>
+    <string name="kids_loop_videos" translatable="false">Loop videos</string>
+    <string name="kids_kiosk" translatable="false">Keep the child in the app</string>
+    <string name="kids_kiosk_summary" translatable="false">Pins the app, so Home, Recents and notifications don\'t leave it. Android asks to confirm each time. In the phone\'s App pinning settings, turn on asking for the PIN before unpinning.</string>
 </resources>

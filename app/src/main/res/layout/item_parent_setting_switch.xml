@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/SettingsHolderSwitchStyle"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Every switch row shares this id, so saved state would copy the last row's value to all. -->
+    <org.fossify.commons.views.MyMaterialSwitch
+        android:id="@+id/setting_switch"
+        style="@style/SettingsSwitchStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:saveEnabled="false" />
+
+    <org.fossify.commons.views.MyTextView
+        android:id="@+id/setting_switch_summary"
+        style="@style/SettingsTextValueStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+</LinearLayout>

@@ -101,6 +101,7 @@ import org.fossify.gallery.extensions.getOTGFolderChildrenNames
 import org.fossify.gallery.extensions.getSortedDirectories
 import org.fossify.gallery.extensions.handleExcludedFolderPasswordProtection
 import org.fossify.gallery.extensions.isDownloadsFolder
+import org.fossify.gallery.extensions.isWhitelisted
 import org.fossify.gallery.extensions.launchSettings
 import org.fossify.gallery.extensions.mediaDB
 import org.fossify.gallery.extensions.movePathsInRecycleBin
@@ -798,14 +799,14 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             val layoutManager = binding.directoriesGrid.layoutManager as MyGridLayoutManager
             mZoomListener = object : MyRecyclerView.MyZoomListener {
                 override fun zoomIn() {
-                    if (layoutManager.spanCount > 1) {
+                    if (config.allowPinchZoom && layoutManager.spanCount > 1) {
                         reduceColumnCount()
                         getRecyclerAdapter()?.finishActMode()
                     }
                 }
 
                 override fun zoomOut() {
-                    if (layoutManager.spanCount < MAX_COLUMN_COUNT) {
+                    if (config.allowPinchZoom && layoutManager.spanCount < MAX_COLUMN_COUNT) {
                         increaseColumnCount()
                         getRecyclerAdapter()?.finishActMode()
                     }
@@ -1366,7 +1367,10 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         forceRecreate: Boolean = false
     ) {
         val currAdapter = binding.directoriesGrid.adapter
+        // a scan that began before the parent changed the whitelist may still deliver old folders
+        val whitelistedFolders = config.whitelistedFolders
         val distinctDirs = dirs
+            .filter { it.path.isWhitelisted(whitelistedFolders) }
             .distinctBy { it.path.getDistinctPath() }
             .toMutableList() as ArrayList<Directory>
 

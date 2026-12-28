@@ -16,6 +16,7 @@ import org.fossify.gallery.R
 import org.fossify.gallery.dialogs.StoragePermissionRequiredDialog
 import org.fossify.gallery.extensions.addPathToDB
 import org.fossify.gallery.extensions.config
+import org.fossify.gallery.extensions.parentAuth
 import org.fossify.gallery.extensions.updateDirectoryPath
 import org.fossify.gallery.helpers.getPermissionsToRequest
 
@@ -26,6 +27,7 @@ open class SimpleActivity : BaseSimpleActivity() {
 
     private var dialog: AlertDialog? = null
     private var isCreating = false
+    private var isAskingParent = false
 
     private val observer = object : ContentObserver(null) {
         override fun onChange(selfChange: Boolean, uri: Uri?) {
@@ -79,6 +81,13 @@ open class SimpleActivity : BaseSimpleActivity() {
     override fun getAppLauncherName() = getString(R.string.app_name)
 
     override fun getRepositoryName() = "Gallery"
+
+    /** Run [onSuccess] only after the phone's own unlock. One prompt at a time. */
+    fun askParent(subtitle: Int, onSuccess: () -> Unit) {
+        if (isAskingParent) return
+        isAskingParent = true
+        parentAuth(subtitle, onEnd = { isAskingParent = false }, onSuccess = onSuccess)
+    }
 
     protected fun checkNotchSupport() {
         if (isPiePlus()) {

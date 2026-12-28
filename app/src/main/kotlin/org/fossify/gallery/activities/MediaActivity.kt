@@ -784,14 +784,14 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             val layoutManager = binding.mediaGrid.layoutManager as MyGridLayoutManager
             mZoomListener = object : MyRecyclerView.MyZoomListener {
                 override fun zoomIn() {
-                    if (layoutManager.spanCount > 1) {
+                    if (config.allowPinchZoom && layoutManager.spanCount > 1) {
                         reduceColumnCount()
                         getMediaAdapter()?.finishActMode()
                     }
                 }
 
                 override fun zoomOut() {
-                    if (layoutManager.spanCount < MAX_COLUMN_COUNT) {
+                    if (config.allowPinchZoom && layoutManager.spanCount < MAX_COLUMN_COUNT) {
                         increaseColumnCount()
                         getMediaAdapter()?.finishActMode()
                     }

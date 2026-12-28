@@ -82,6 +82,9 @@ fun String.shouldFolderBeVisible(
     }
 }
 
+/** Kids Gallery: exactly one of [folders], ignoring case as Android's shared storage does. Subfolders don't count. */
+fun String.isWhitelisted(folders: Set<String>) = folders.any { it.equals(this, true) }
+
 // recognize /sdcard/DCIM as the same folder as /storage/emulated/0/DCIM
 fun String.getDistinctPath(): String {
     return try {

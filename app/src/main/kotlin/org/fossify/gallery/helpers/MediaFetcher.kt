@@ -32,7 +32,7 @@ class MediaFetcher(val context: Context) {
         lastModifieds: HashMap<String, Long>, dateTakens: HashMap<String, Long>, android11Files: HashMap<String, ArrayList<Medium>>?
     ): ArrayList<Medium> {
         val filterMedia = context.config.filterMedia
-        if (filterMedia == 0) {
+        if (filterMedia == 0 || !curPath.isWhitelisted(context.config.whitelistedFolders)) {
             return ArrayList()
         }
 
@@ -127,14 +127,34 @@ class MediaFetcher(val context: Context) {
                 folderNoMediaStatuses["$folder/$NOMEDIA"] = true
             }
 
+            val whitelistedFolders = config.whitelistedFolders
             distinctPaths.filter {
-                it.shouldFolderBeVisible(excludedPaths, includedPaths, shouldShowHidden, folderNoMediaStatuses) { path, hasNoMedia ->
+                it.isWhitelisted(whitelistedFolders) && it.shouldFolderBeVisible(excludedPaths, includedPaths, shouldShowHidden, folderNoMediaStatuses) { path, hasNoMedia ->
                     folderNoMediaStatuses[path] = hasNoMedia
                 }
             }.toMutableList() as ArrayList<String>
         } catch (e: Exception) {
             ArrayList()
         }
+    }
+
+    /** Every folder with photos or videos and how many it holds, whitelisted or not. For the parent's picker only. */
+    fun getMediaFolderCounts(): Map<String, Int> {
+        val filterMedia = context.config.filterMedia
+        val cursor = context.contentResolver.query(
+            Files.getContentUri("external"),
+            arrayOf(Images.Media.DATA),
+            getSelectionQuery(filterMedia),
+            getSelectionArgsQuery(filterMedia).toTypedArray(),
+            null
+        )
+        return cursor?.use {
+            generateSequence { it.takeIf(Cursor::moveToNext) }
+                .mapNotNull { row -> row.getString(0) }
+                .filterNot { path -> path.contains("/.") }
+                .groupingBy { path -> path.getParentPath() }
+                .eachCount()
+        }.orEmpty()
     }
 
     private fun getLatestFileFolders(): LinkedHashSet<String> {

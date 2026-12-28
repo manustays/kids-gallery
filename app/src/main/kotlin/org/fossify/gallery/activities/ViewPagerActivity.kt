@@ -107,6 +107,7 @@ import org.fossify.gallery.extensions.handleMediaManagementPrompt
 import org.fossify.gallery.extensions.hideSystemUI
 import org.fossify.gallery.extensions.isDownloadsFolder
 import org.fossify.gallery.extensions.launchResizeImageDialog
+import org.fossify.gallery.extensions.isWhitelisted
 import org.fossify.gallery.extensions.mediaDB
 import org.fossify.gallery.extensions.movePathsInRecycleBin
 import org.fossify.gallery.extensions.openEditor
@@ -365,6 +366,12 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         }
 
         if (!getDoesFilePathExist(mPath) && getPortraitPath() == "") {
+            finish()
+            return
+        }
+
+        // the first item comes straight from this path, not from the filtered folder scan
+        if (!mPath.getParentPath().isWhitelisted(config.whitelistedFolders)) {
             finish()
             return
         }

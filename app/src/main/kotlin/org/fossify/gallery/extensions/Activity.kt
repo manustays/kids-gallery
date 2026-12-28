@@ -37,7 +37,7 @@ import org.fossify.commons.models.FileDirItem
 import org.fossify.gallery.BuildConfig
 import org.fossify.gallery.R
 import org.fossify.gallery.activities.MediaActivity
-import org.fossify.gallery.activities.SettingsActivity
+import org.fossify.gallery.activities.ParentSettingsActivity
 import org.fossify.gallery.activities.SimpleActivity
 import org.fossify.gallery.activities.VideoPlayerActivity
 import org.fossify.gallery.dialogs.AllFilesPermissionDialog
@@ -106,9 +106,10 @@ fun Activity.launchCamera() {
     launchActivityIntent(intent)
 }
 
-fun SimpleActivity.launchSettings() {
-    hideKeyboard()
-    startActivity(Intent(applicationContext, SettingsActivity::class.java))
+/** Kids Gallery: every route to settings goes through the phone's own unlock. */
+fun SimpleActivity.launchSettings() = askParent(R.string.kids_auth_settings) {
+    ParentSettingsActivity.isUnlocked = true
+    startActivity(Intent(this, ParentSettingsActivity::class.java))
 }
 
 fun SimpleActivity.launchAbout() {
