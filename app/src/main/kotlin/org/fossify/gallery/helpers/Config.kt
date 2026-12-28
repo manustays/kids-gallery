@@ -12,6 +12,7 @@ import org.fossify.commons.helpers.SORT_DESCENDING
 import org.fossify.commons.helpers.VIEW_TYPE_GRID
 import org.fossify.gallery.R
 import org.fossify.gallery.models.AlbumCover
+import java.time.ZoneId
 import java.util.Arrays
 import java.util.Locale
 
@@ -609,6 +610,44 @@ class Config(context: Context) : BaseConfig(context) {
     var whitelistedFolders: Set<String>
         get() = prefs.getStringSet("kids_whitelisted_folders", emptySet())!!
         set(folders) = prefs.edit().putStringSet("kids_whitelisted_folders", folders).apply()
+
+    var isTimeLimitEnabled: Boolean
+        get() = prefs.getBoolean("kids_time_limit_enabled", true)
+        set(isEnabled) = prefs.edit().putBoolean("kids_time_limit_enabled", isEnabled).apply()
+
+    var sessionMinutes: Int
+        get() = prefs.getInt("kids_session_minutes", 5)
+        set(minutes) = prefs.edit().putInt("kids_session_minutes", minutes).apply()
+
+    var hasTwoSessions: Boolean
+        get() = prefs.getBoolean("kids_two_sessions", false)
+        set(hasTwo) = prefs.edit().putBoolean("kids_two_sessions", hasTwo).apply()
+
+    var sessionGapHours: Int
+        get() = prefs.getInt("kids_session_gap_hours", 6)
+        set(hours) = prefs.edit().putInt("kids_session_gap_hours", hours).apply()
+
+    val screenTimeLimits: ScreenTime.Limits
+        get() = ScreenTime.Limits(isTimeLimitEnabled, sessionMinutes, hasTwoSessions, sessionGapHours)
+
+    var screenTimeState: ScreenTime.State
+        get() = prefs.getString("kids_screen_time", null)
+            ?.let { Gson().fromJson(it, ScreenTime.State::class.java) }
+            ?: ScreenTime.State()
+        set(state) = prefs.edit().putString("kids_screen_time", Gson().toJson(state)).apply()
+
+    /** Count [usedMs] of viewing, bring the rules up to now, and tell what the child may do. */
+    fun refreshScreenTime(usedMs: Long = 0): ScreenTime.Status {
+        val limits = screenTimeLimits
+        val before = screenTimeState
+        val now = System.currentTimeMillis()
+        val zone = ZoneId.systemDefault()
+        val today = ScreenTime.advance(before, limits, now, zone)
+        val counted = if (limits.enabled) ScreenTime.use(today, usedMs) else today
+        val after = ScreenTime.advance(counted, limits, now, zone)
+        if (after != before) screenTimeState = after
+        return ScreenTime.status(after, limits)
+    }
 
     var allowPinchZoom: Boolean
         get() = prefs.getBoolean("kids_allow_pinch_zoom", false)

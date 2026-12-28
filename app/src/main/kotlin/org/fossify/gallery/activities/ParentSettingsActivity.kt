@@ -1,6 +1,7 @@
 package org.fossify.gallery.activities
 
 import android.os.Bundle
+import android.text.format.DateFormat
 import androidx.core.view.isVisible
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -18,7 +19,9 @@ import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.isWhitelisted
 import org.fossify.gallery.extensions.pickNumber
 import org.fossify.gallery.helpers.MediaFetcher
+import org.fossify.gallery.helpers.ScreenTime
 import java.io.File
+import java.util.Date
 
 /**
  * Everything a parent can change. launchSettings() opens it after the phone's unlock; it closes
@@ -26,11 +29,15 @@ import java.io.File
  */
 class ParentSettingsActivity : SimpleActivity() {
     companion object {
+        private const val MAX_SESSION_MINUTES = 180
+        private const val MAX_GAP_HOURS = 23
         private const val MAX_COLUMNS = 10
 
         /** Set by a successful unlock. Lives only in this process, so a restored task stays closed. */
         var isUnlocked = false
     }
+
+    override val isScreenTimed = false
 
     private val binding by viewBinding(ActivityParentSettingsBinding::inflate)
 
@@ -50,6 +57,7 @@ class ParentSettingsActivity : SimpleActivity() {
             padBottomSystem = listOf(binding.parentSettingsScrollview)
         )
         setupMaterialScrollListener(binding.parentSettingsScrollview, binding.parentSettingsAppbar)
+        addScreenTimeRows()
         addFolderRows()
         addGridRows()
         addViewingRows()
@@ -68,6 +76,53 @@ class ParentSettingsActivity : SimpleActivity() {
             isUnlocked = false
             finish()
         }
+    }
+
+    private fun addScreenTimeRows() {
+        addSection(R.string.kids_screen_time)
+        addSwitch(
+            title = R.string.kids_limit_enabled,
+            get = { config.isTimeLimitEnabled },
+            set = { config.isTimeLimitEnabled = it }
+        )
+        addRow(
+            title = R.string.kids_time_left,
+            value = ::timeLeftText,
+            isShown = { config.isTimeLimitEnabled }
+        ) {
+            pickNumber(
+                title = R.string.kids_time_left,
+                values = (0..config.sessionMinutes).toList(),
+                current = config.sessionMinutes,
+                label = { getString(R.string.kids_minutes, it) }
+            ) {
+                config.refreshScreenTime()
+                config.screenTimeState =
+                    ScreenTime.setRemaining(config.screenTimeState, config.screenTimeLimits, it)
+                updateRows()
+            }
+        }
+        addNumber(
+            title = R.string.kids_session_minutes,
+            values = 1..MAX_SESSION_MINUTES,
+            label = { getString(R.string.kids_minutes, it) },
+            isShown = { config.isTimeLimitEnabled },
+            get = { config.sessionMinutes },
+            set = { config.sessionMinutes = it }
+        )
+        addSwitch(
+            title = R.string.kids_two_sessions,
+            isShown = { config.isTimeLimitEnabled },
+            get = { config.hasTwoSessions },
+            set = { config.hasTwoSessions = it }
+        )
+        addNumber(
+            title = R.string.kids_gap_hours,
+            values = 1..MAX_GAP_HOURS,
+            isShown = { config.isTimeLimitEnabled && config.hasTwoSessions },
+            get = { config.sessionGapHours },
+            set = { config.sessionGapHours = it }
+        )
     }
 
     private fun addFolderRows() {
@@ -110,6 +165,16 @@ class ParentSettingsActivity : SimpleActivity() {
             get = { config.loopVideos },
             set = { config.loopVideos = it }
         )
+    }
+
+    private fun timeLeftText() = when (val status = config.refreshScreenTime()) {
+        is ScreenTime.Status.Playing ->
+            getString(R.string.kids_minutes, ScreenTime.minutesLeft(status.remainingMs))
+
+        is ScreenTime.Status.WaitUntil ->
+            getString(R.string.kids_next_play, DateFormat.getTimeFormat(this).format(Date(status.atMs)))
+
+        ScreenTime.Status.DoneToday -> getString(R.string.kids_used_up)
     }
 
     /** Tick the only folders the child may see. */

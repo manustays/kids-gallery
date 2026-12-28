@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Time is up</title>
+  <style>
+    :root { --night: #0f0a1e; --text: #fff; --muted: #a9a3c0; --accent: #ffb703; }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; }
+    body {
+      background: var(--night);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.9375rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 24px 16px;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    h1 { font-size: 2rem; font-weight: 800; animation: pop 0.6s cubic-bezier(0.36, 1.56, 0.64, 1) both; }
+    #wait { color: var(--muted); opacity: 0.6; font-size: 0.8rem; min-height: 1em; }
+
+    #stage {
+      position: relative;
+      width: min(78vw, 340px);
+      aspect-ratio: 200 / 240;
+      cursor: pointer;
+    }
+    /* On the svg, not #stage, so clearing an activity class doesn't replay the entrance. */
+    #stage svg { width: 100%; height: 100%; overflow: visible; animation: pop 0.7s 0.1s cubic-bezier(0.36, 1.56, 0.64, 1) both; }
+
+    /* Idle life: breathing, blinking, a wagging tail. */
+    .animal { transform-origin: 100px 230px; animation: breathe 3s ease-in-out infinite; }
+    .eyes { transform-origin: 100px 92px; animation: blink 4.5s infinite; }
+    .tail { transform-origin: 150px 190px; animation: wag 1.2s ease-in-out infinite; }
+    .arm { transform-origin: 145px 150px; }
+    .closed { display: none; }
+
+    /* Tap activities, one per tap. */
+    #stage.jump { animation: jump 0.7s cubic-bezier(0.36, 1.56, 0.64, 1); }
+    #stage.spin { animation: spin 0.9s ease-in-out; }
+    #stage.wiggle { animation: wiggle 0.6s ease-in-out; }
+    #stage.wave .arm { animation: wave 0.9s ease-in-out; }
+    #stage.squish { animation: squish 0.5s cubic-bezier(0.36, 1.56, 0.64, 1); }
+
+    /* Asleep: eyes closed, slow breathing. */
+    .asleep .eyes, .asleep .glint { display: none; }
+    .asleep .closed { display: inline; }
+    .asleep .animal { animation-duration: 5s; }
+    .asleep .tail { animation: none; }
+
+    .z {
+      position: absolute;
+      top: 8%;
+      right: 18%;
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--muted);
+      pointer-events: none;
+      animation: float 2.4s ease-out forwards;
+    }
+
+    #more {
+      position: fixed;
+      bottom: 20px;
+      color: var(--muted);
+      opacity: 0.35;
+      font-size: 0.75rem;
+      padding: 12px 16px;
+      background: none;
+      border: 0;
+      font-family: inherit;
+    }
+    #more:active { transform: scale(0.92); }
+
+    @keyframes pop { from { transform: scale(0.4); opacity: 0; } }
+    @keyframes breathe { 50% { transform: scale(1.025, 0.975); } }
+    @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+    @keyframes wag { 50% { transform: rotate(14deg); } }
+    @keyframes jump { 40% { transform: translateY(-28%) scale(0.95, 1.05); } 75% { transform: translateY(0) scale(1.08, 0.92); } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes wiggle { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+    @keyframes wave { 25%, 75% { transform: rotate(-40deg); } 50% { transform: rotate(-15deg); } }
+    @keyframes squish { 40% { transform: scale(1.15, 0.85); } }
+    @keyframes float { from { transform: translate(0, 0) scale(0.6); opacity: 0; } 20% { opacity: 1; } to { transform: translate(30px, -90px) scale(1.2); opacity: 0; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animal, .eyes, .tail { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <h1>Time is up!</h1>
+  <div id="stage" aria-hidden="true"></div>
+  <p id="wait"></p>
+  <button id="more" hidden>Add time</button>
+
+<script>
+  /* Each animal shares one body; ears, tail and markings differ. Colours: fur, dark, belly, inner. */
+  const ANIMALS = {
+    puppy: {
+      fur: '#c98a4b', dark: '#7a4a24', belly: '#f1d3ae', inner: '#7a4a24',
+      back: '',
+      front: `<ellipse cx="54" cy="92" rx="15" ry="34" transform="rotate(18 54 92)" fill="#7a4a24"/>
+              <ellipse cx="146" cy="92" rx="15" ry="34" transform="rotate(-18 146 92)" fill="#7a4a24"/>
+              <ellipse cx="122" cy="88" rx="13" ry="11" fill="#7a4a24" opacity="0.5"/>`,
+      tail: `<path d="M150 190 Q185 178 180 148" stroke="#c98a4b" stroke-width="14" fill="none" stroke-linecap="round"/>`,
+    },
+    kitten: {
+      fur: '#f4a259', dark: '#b5652a', belly: '#fde4c4', inner: '#ffb3c1',
+      back: `<path d="M56 74 L64 24 L96 50 Z" fill="#f4a259"/><path d="M144 74 L136 24 L104 50 Z" fill="#f4a259"/>
+             <path d="M64 64 L68 36 L86 52 Z" fill="#ffb3c1"/><path d="M136 64 L132 36 L114 52 Z" fill="#ffb3c1"/>`,
+      front: `<g stroke="#5b3a1e" stroke-width="2" stroke-linecap="round" opacity="0.7">
+                <path d="M60 106 L36 100"/><path d="M60 112 L36 114"/><path d="M140 106 L164 100"/><path d="M140 112 L164 114"/>
+              </g>
+              <path d="M84 50 L88 62 M100 46 L100 60 M116 50 L112 62" stroke="#b5652a" stroke-width="4" stroke-linecap="round"/>`,
+      tail: `<path d="M150 195 Q198 192 186 136" stroke="#f4a259" stroke-width="12" fill="none" stroke-linecap="round"/>`,
+    },
+    bunny: {
+      fur: '#efe6e1', dark: '#c9bcb4', belly: '#ffffff', inner: '#ffb3c1',
+      back: `<ellipse cx="80" cy="34" rx="14" ry="42" fill="#efe6e1"/><ellipse cx="120" cy="34" rx="14" ry="42" fill="#efe6e1"/>
+             <ellipse cx="80" cy="36" rx="6" ry="30" fill="#ffb3c1"/><ellipse cx="120" cy="36" rx="6" ry="30" fill="#ffb3c1"/>`,
+      front: `<rect x="94" y="116" width="12" height="10" rx="2" fill="#fff" stroke="#c9bcb4"/>`,
+      tail: `<circle cx="156" cy="196" r="13" fill="#ffffff"/>`,
+    },
+    panda: {
+      fur: '#ffffff', dark: '#222033', belly: '#f4f2f7', inner: '#222033',
+      back: `<circle cx="56" cy="54" r="17" fill="#222033"/><circle cx="144" cy="54" r="17" fill="#222033"/>`,
+      front: `<ellipse cx="80" cy="93" rx="14" ry="18" transform="rotate(-28 80 93)" fill="#222033"/>
+              <ellipse cx="120" cy="93" rx="14" ry="18" transform="rotate(28 120 93)" fill="#222033"/>`,
+      tail: `<circle cx="154" cy="200" r="8" fill="#222033"/>`,
+      eye: '#ffffff', limbs: '#222033',
+    },
+  };
+
+  /** Build one animal's SVG from the shared body. */
+  const animalSvg = a => {
+    const eye = a.eye || '#1b1530';
+    const limbs = a.limbs || a.fur;
+    return `<svg viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
+      <g class="animal">
+        <g class="tail">${a.tail}</g>
+        <ellipse cx="100" cy="172" rx="56" ry="50" fill="${a.fur}"/>
+        <ellipse cx="100" cy="180" rx="34" ry="32" fill="${a.belly}"/>
+        <ellipse cx="76" cy="218" rx="17" ry="10" fill="${limbs}"/>
+        <ellipse cx="124" cy="218" rx="17" ry="10" fill="${limbs}"/>
+        <ellipse cx="52" cy="168" rx="12" ry="22" transform="rotate(20 52 168)" fill="${limbs}"/>
+        <g class="arm"><ellipse cx="150" cy="168" rx="12" ry="22" transform="rotate(-20 150 168)" fill="${limbs}"/></g>
+        ${a.back}
+        <circle cx="100" cy="96" r="52" fill="${a.fur}"/>
+        ${a.front}
+        <g class="eyes"><circle cx="80" cy="92" r="7" fill="${eye}"/><circle cx="120" cy="92" r="7" fill="${eye}"/></g>
+        <g class="glint"><circle cx="82.5" cy="89.5" r="2.2" fill="${a.eye ? '#222033' : '#fff'}"/><circle cx="122.5" cy="89.5" r="2.2" fill="${a.eye ? '#222033' : '#fff'}"/></g>
+        <g class="closed" stroke="${eye}" stroke-width="3.5" fill="none" stroke-linecap="round">
+          <path d="M72 93 Q80 99 88 93"/><path d="M112 93 Q120 99 128 93"/>
+        </g>
+        <circle cx="68" cy="112" r="8" fill="#ff8fa3" opacity="0.45"/>
+        <circle cx="132" cy="112" r="8" fill="#ff8fa3" opacity="0.45"/>
+        <ellipse cx="100" cy="108" rx="7" ry="5" fill="${a.dark === '#222033' ? '#222033' : '#5b3a1e'}"/>
+        <path d="M92 116 Q100 124 108 116" stroke="#5b3a1e" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </g>
+    </svg>`;
+  };
+
+  /** Same animal all day, a different one the next: a hash of today's date. */
+  const todaysAnimal = () => {
+    const names = Object.keys(ANIMALS);
+    const day = new Date().toDateString();
+    const hash = [...day].reduce((sum, ch) => (sum * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    return ANIMALS[names[hash % names.length]];
+  };
+
+  const stage = document.getElementById('stage');
+  stage.innerHTML = animalSvg(todaysAnimal());
+
+  /* ===== SOUND: soft tones, AudioContext made on the first tap ===== */
+  let audio = null;
+  const tone = (freq, at = 0, length = 0.18, volume = 0.12) => {
+    audio ??= new AudioContext();
+    const start = audio.currentTime + at;
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    osc.connect(gain).connect(audio.destination);
+    osc.start(start);
+    osc.stop(start + length + 0.05);
+  };
+
+  /* ===== TAPS: an activity each time, then the animal falls asleep ===== */
+  const ACTIVITIES = [
+    { name: 'jump', notes: [523, 784] },
+    { name: 'wave', notes: [659, 587, 659] },
+    { name: 'spin', notes: [523, 659, 784] },
+    { name: 'wiggle', notes: [440, 494] },
+    { name: 'squish', notes: [392] },
+  ];
+  const TAPS_BEFORE_SLEEP = 8; // A soft landing, not more play time.
+  let taps = 0;
+
+  const floatZ = () => {
+    const z = document.createElement('span');
+    z.className = 'z';
+    z.textContent = 'z';
+    z.addEventListener('animationend', () => z.remove());
+    stage.append(z);
+  };
+
+  stage.addEventListener('click', () => {
+    taps++;
+    if (taps > TAPS_BEFORE_SLEEP) {
+      floatZ();
+      tone(196, 0, 0.5, 0.05);
+      return;
+    }
+    if (taps === TAPS_BEFORE_SLEEP) {
+      stage.className = 'asleep';
+      [392, 330, 262].forEach((note, index) => tone(note, index * 0.25, 0.4, 0.08));
+      floatZ();
+      return;
+    }
+    const activity = ACTIVITIES[(taps - 1) % ACTIVITIES.length];
+    stage.className = '';
+    void stage.offsetWidth; // Restart the animation when the same class comes round again.
+    stage.className = activity.name;
+    activity.notes.forEach((note, index) => tone(note, index * 0.12));
+  });
+  stage.addEventListener('animationend', event => {
+    if (event.target === stage || event.target.classList.contains('arm')) {
+      if (!stage.classList.contains('asleep')) stage.className = '';
+    }
+  });
+
+  /* ===== PARENT ===== */
+  const wait = new URLSearchParams(location.search).get('wait');
+  if (wait) document.getElementById('wait').textContent = `Next play at ${wait}`;
+
+  // window.CarNative exists only inside the Android app; see docs/android-app.md.
+  const more = document.getElementById('more');
+  more.hidden = !window.CarNative;
+  more.addEventListener('click', () => window.CarNative.postMessage(JSON.stringify({ type: 'addTime' })));
+</script>
+</body>
+</html>

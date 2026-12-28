@@ -82,6 +82,10 @@
             android:label="@string/kids_settings"
             android:parentActivityName=".activities.MainActivity" />
 
+        <activity
+            android:name=".activities.TimeUpActivity"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.provider"
