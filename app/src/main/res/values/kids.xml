@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Kids Gallery only. Not translated, so upstream translations stay untouched. -->
+    <string name="kids_settings" translatable="false">Parent settings</string>
+    <string name="kids_hold_for_settings" translatable="false">Hold to open parent settings</string>
+    <string name="kids_ask_grown_up" translatable="false">No photos here yet. Ask a grown-up to choose folders.</string>
+</resources>

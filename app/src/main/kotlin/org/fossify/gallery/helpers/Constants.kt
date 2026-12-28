@@ -263,14 +263,10 @@ const val FOLDER_STYLE_ROUNDED_CORNERS = 2
 // animations
 const val THUMBNAIL_FADE_DURATION_MS = 150
 
-fun getPermissionToRequest() = if (isTiramisuPlus()) PERMISSION_READ_MEDIA_IMAGES else PERMISSION_WRITE_STORAGE
+fun getPermissionToRequest() = if (isTiramisuPlus()) PERMISSION_READ_MEDIA_IMAGES else PERMISSION_READ_STORAGE
 
 fun getPermissionsToRequest(): Collection<Int> {
     val permissions = mutableListOf(getPermissionToRequest())
-    if (isRPlus()) {
-        permissions.add(PERMISSION_MEDIA_LOCATION)
-    }
-
     if (isTiramisuPlus()) {
         permissions.add(PERMISSION_READ_MEDIA_VIDEO)
     }

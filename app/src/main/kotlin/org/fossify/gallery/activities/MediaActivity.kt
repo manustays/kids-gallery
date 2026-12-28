@@ -73,15 +73,12 @@ import org.fossify.gallery.extensions.favoritesDB
 import org.fossify.gallery.extensions.getCachedMedia
 import org.fossify.gallery.extensions.getHumanizedFilename
 import org.fossify.gallery.extensions.isDownloadsFolder
-import org.fossify.gallery.extensions.launchAbout
-import org.fossify.gallery.extensions.launchCamera
-import org.fossify.gallery.extensions.launchSettings
 import org.fossify.gallery.extensions.launchGesturePlayer
 import org.fossify.gallery.extensions.mediaDB
 import org.fossify.gallery.extensions.movePathsInRecycleBin
 import org.fossify.gallery.extensions.openPath
-import org.fossify.gallery.extensions.openRecycleBin
 import org.fossify.gallery.extensions.restoreRecycleBinPaths
+import org.fossify.gallery.extensions.showAsTitle
 import org.fossify.gallery.extensions.showRecycleBinEmptyingDialog
 import org.fossify.gallery.extensions.showRestoreConfirmationDialog
 import org.fossify.gallery.extensions.tryDeleteFileDirItem
@@ -182,10 +179,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
         if (mShowAll) {
             registerFileUpdateListener()
-        }
-
-        binding.mediaEmptyTextPlaceholder2.setOnClickListener {
-            showFilterMediaDialog()
         }
 
         updateWidgets()
@@ -328,74 +321,12 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         super.onActivityResult(requestCode, resultCode, resultData)
     }
 
-    private fun refreshMenuItems() {
-        val isDefaultFolder = !config.defaultFolder.isEmpty()
-                && File(config.defaultFolder).compareTo(File(mPath)) == 0
-
-        binding.mediaMenu.requireToolbar().menu.apply {
-            findItem(R.id.group).isVisible = !config.scrollHorizontally
-
-            findItem(R.id.empty_recycle_bin).isVisible = mPath == RECYCLE_BIN
-            findItem(R.id.empty_disable_recycle_bin).isVisible = mPath == RECYCLE_BIN
-            findItem(R.id.restore_all_files).isVisible = mPath == RECYCLE_BIN
-
-            findItem(R.id.folder_view).isVisible = mShowAll
-            findItem(R.id.open_camera).isVisible = mShowAll
-            findItem(R.id.about).isVisible = mShowAll
-            findItem(R.id.create_new_folder).isVisible =
-                !mShowAll && mPath != RECYCLE_BIN && mPath != FAVORITES
-            findItem(R.id.open_recycle_bin).isVisible = config.useRecycleBin && mPath != RECYCLE_BIN
-
-            findItem(R.id.temporarily_show_hidden).isVisible = !config.shouldShowHidden
-            findItem(R.id.stop_showing_hidden).isVisible =
-                (!isRPlus() || isExternalStorageManager()) && config.temporarilyShowHidden
-
-            findItem(R.id.set_as_default_folder).isVisible = !isDefaultFolder
-            findItem(R.id.unset_as_default_folder).isVisible = isDefaultFolder
-
-            val viewType = config.getFolderViewType(if (mShowAll) SHOW_ALL else mPath)
-            findItem(R.id.column_count).isVisible = viewType == VIEW_TYPE_GRID
-            findItem(R.id.toggle_filename).isVisible = viewType == VIEW_TYPE_GRID
-        }
-    }
+    // Kids Gallery: this screen has no menu. Kept so upstream's calls still compile.
+    private fun refreshMenuItems() = Unit
 
     private fun setupOptionsMenu() {
-        binding.mediaMenu.requireToolbar().inflateMenu(R.menu.menu_media)
-        binding.mediaMenu.toggleHideOnScroll(!config.scrollHorizontally)
         binding.mediaMenu.setupMenu()
-
-        binding.mediaMenu.onSearchTextChangedListener = { text ->
-            mLastSearchedText = text
-            searchQueryChanged(text)
-            binding.mediaRefreshLayout.isEnabled = text.isEmpty() && config.enablePullToRefresh
-        }
-
-        binding.mediaMenu.requireToolbar().setOnMenuItemClickListener { menuItem ->
-            when (menuItem.itemId) {
-                R.id.sort -> showSortingDialog()
-                R.id.filter -> showFilterMediaDialog()
-                R.id.empty_recycle_bin -> emptyRecycleBin()
-                R.id.empty_disable_recycle_bin -> emptyAndDisableRecycleBin()
-                R.id.restore_all_files -> restoreAllFiles()
-                R.id.toggle_filename -> toggleFilenameVisibility()
-                R.id.open_camera -> launchCamera()
-                R.id.folder_view -> switchToFolderView()
-                R.id.change_view_type -> changeViewType()
-                R.id.group -> showGroupByDialog()
-                R.id.create_new_folder -> createNewFolder()
-                R.id.open_recycle_bin -> openRecycleBin()
-                R.id.temporarily_show_hidden -> tryToggleTemporarilyShowHidden()
-                R.id.stop_showing_hidden -> tryToggleTemporarilyShowHidden()
-                R.id.column_count -> changeColumnCount()
-                R.id.set_as_default_folder -> setAsDefaultFolder()
-                R.id.unset_as_default_folder -> unsetAsDefaultFolder()
-                R.id.slideshow -> startSlideshow()
-                R.id.settings -> launchSettings()
-                R.id.about -> launchAbout()
-                else -> return@setOnMenuItemClickListener false
-            }
-            return@setOnMenuItemClickListener true
-        }
+        binding.mediaMenu.showAsTitle("") { performDefaultBack() }
     }
 
     private fun startSlideshow() {
@@ -468,19 +399,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
                 else -> getHumanizedFilename(mPath)
             }
 
-            val searchHint = if (mShowAll) {
-                getString(org.fossify.commons.R.string.search_files)
-            } else {
-                getString(org.fossify.commons.R.string.search_in_placeholder, dirName)
-            }
-
-            binding.mediaMenu.updateHintText(searchHint)
-            if (!mShowAll) {
-                binding.mediaMenu.toggleForceArrowBackIcon(true)
-                binding.mediaMenu.onNavigateBackClickListener = {
-                    performDefaultBack()
-                }
-            }
+            binding.mediaMenu.updateHintText(dirName)
 
             if (mShowLoadingIndicator) {
                 binding.loadingIndicator.show()
@@ -1011,10 +930,9 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             binding.loadingIndicator.hide()
             binding.mediaRefreshLayout.isRefreshing = false
             binding.mediaEmptyTextPlaceholder.beVisibleIf(media.isEmpty() && !isFromCache)
-            binding.mediaEmptyTextPlaceholder2.beVisibleIf(media.isEmpty() && !isFromCache)
 
             if (binding.mediaEmptyTextPlaceholder.isVisible()) {
-                binding.mediaEmptyTextPlaceholder.text = getString(R.string.no_media_with_filters)
+                binding.mediaEmptyTextPlaceholder.text = getString(org.fossify.commons.R.string.no_items_found)
             }
             binding.mediaFastscroller.beVisibleIf(binding.mediaEmptyTextPlaceholder.isGone())
             setupAdapter()

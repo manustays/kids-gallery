@@ -218,12 +218,12 @@ class Config(context: Context) : BaseConfig(context) {
         set(muteVideos) = prefs.edit().putBoolean(MUTE_VIDEOS, muteVideos).apply()
 
     var gestureVideoPlayer: Boolean
-        get() = prefs.getBoolean(GESTURE_VIDEO_PLAYER, false)
+        get() = false // Kids Gallery: that player is not in the manifest
         set(gestureVideoPlayer) = prefs.edit().putBoolean(GESTURE_VIDEO_PLAYER, gestureVideoPlayer)
             .apply()
 
     var videoPlayerType: Int
-        get() = prefs.getInt(VIDEO_PLAYER_TYPE, if (appRunCount <= 1) VIDEO_PLAYER_APP else VIDEO_PLAYER_SYSTEM)
+        get() = VIDEO_PLAYER_APP // Kids Gallery: never hand a video to another app
         set(videoPlayerType) = prefs.edit().putInt(VIDEO_PLAYER_TYPE, videoPlayerType).apply()
 
     var displayFileNames: Boolean
@@ -418,7 +418,7 @@ class Config(context: Context) : BaseConfig(context) {
         set(groupBy) = prefs.edit().putInt(GROUP_BY, groupBy).apply()
 
     var useRecycleBin: Boolean
-        get() = prefs.getBoolean(USE_RECYCLE_BIN, true)
+        get() = prefs.getBoolean(USE_RECYCLE_BIN, false)
         set(useRecycleBin) = prefs.edit().putBoolean(USE_RECYCLE_BIN, useRecycleBin).apply()
 
     var bottomActions: Boolean
@@ -453,7 +453,7 @@ class Config(context: Context) : BaseConfig(context) {
         }
 
     var visibleBottomActions: Int
-        get() = prefs.getInt(VISIBLE_BOTTOM_ACTIONS, DEFAULT_BOTTOM_ACTIONS)
+        get() = BOTTOM_ACTION_SLIDESHOW // Kids Gallery: the only action that changes and shares nothing
         set(visibleBottomActions) = prefs.edit().putInt(VISIBLE_BOTTOM_ACTIONS, visibleBottomActions).apply()
 
     // if a user hides a folder, then enables temporary hidden folder displaying, make sure we show it properly
@@ -478,7 +478,7 @@ class Config(context: Context) : BaseConfig(context) {
     )
 
     var showRecycleBinAtFolders: Boolean
-        get() = prefs.getBoolean(SHOW_RECYCLE_BIN_AT_FOLDERS, true)
+        get() = prefs.getBoolean(SHOW_RECYCLE_BIN_AT_FOLDERS, false)
         set(showRecycleBinAtFolders) = prefs.edit().putBoolean(SHOW_RECYCLE_BIN_AT_FOLDERS, showRecycleBinAtFolders).apply()
 
     var allowZoomingImages: Boolean
