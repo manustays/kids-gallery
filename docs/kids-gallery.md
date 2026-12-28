@@ -93,3 +93,13 @@ Then check that:
 ./gradlew :app:assembleFossDebug
 ./gradlew :app:assembleFossRelease   # unsigned without keystore.properties
 ```
+
+### Release an update
+
+Signing reads `keystore.properties` in the repo root (git-ignored, format in `keystore.properties_sample`). The key itself is kept outside the repo.
+
+1. Raise `VERSION_CODE` and `VERSION_NAME` in `gradle.properties`.
+2. Run `./gradlew :app:assembleFossRelease`.
+3. Run `adb install -r --user 0 app/build/outputs/apk/foss/release/gallery-<VERSION_CODE>-foss-release.apk`. This keeps the parent settings.
+
+Every update needs the same key. Without it, Android refuses the update, and the app has to be uninstalled and set up again. Keep a backup of both the key and `keystore.properties`.
