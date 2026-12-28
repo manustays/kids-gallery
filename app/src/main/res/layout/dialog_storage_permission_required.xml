@@ -13,7 +13,7 @@
         android:paddingTop="@dimen/big_margin"
         android:paddingRight="@dimen/big_margin"
         android:paddingBottom="@dimen/activity_margin"
-        android:text="@string/full_storage_permission_required"
+        android:text="@string/kids_full_access"
         android:textAlignment="center"
         android:textSize="@dimen/bigger_text_size" />
 

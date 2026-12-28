@@ -4,6 +4,8 @@
     <string name="kids_hold_for_settings" translatable="false">Hold to open parent settings</string>
     <string name="kids_ask_grown_up" translatable="false">No photos here yet. Ask a grown-up to choose folders.</string>
 
+    <string name="kids_full_access" translatable="false">Kids Gallery needs access to all photos and videos, so a parent can choose which folders to show. Go to Settings > Permissions > Photos and videos > Allow all.</string>
+
     <string name="kids_auth_title" translatable="false">Parent check</string>
     <string name="kids_auth_settings" translatable="false">Unlock to open settings</string>
     <string name="kids_auth_time" translatable="false">Unlock to add time</string>
