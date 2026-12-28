@@ -39,6 +39,9 @@ class ParentSettingsActivity : SimpleActivity() {
 
     override val isScreenTimed = false
 
+    // Not here: the parent may be about to turn it off. It pins on the way back to the gallery.
+    override val isPinnable = false
+
     private val binding by viewBinding(ActivityParentSettingsBinding::inflate)
 
     /** Bring one row up to date with the config; all run after every change. */
@@ -68,6 +71,12 @@ class ParentSettingsActivity : SimpleActivity() {
         super.onResume()
         setupTopAppBar(binding.parentSettingsAppbar, NavigationIcon.Arrow)
         updateRows()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // On the way out, not at the switch: Android may lock the phone when an app is unpinned.
+        if (isFinishing && !config.isKioskEnabled) unpin()
     }
 
     override fun onStop() {
@@ -164,6 +173,12 @@ class ParentSettingsActivity : SimpleActivity() {
             title = R.string.kids_loop_videos,
             get = { config.loopVideos },
             set = { config.loopVideos = it }
+        )
+        addSwitch(
+            title = R.string.kids_kiosk,
+            summary = R.string.kids_kiosk_summary,
+            get = { config.isKioskEnabled },
+            set = { config.isKioskEnabled = it }
         )
     }
 

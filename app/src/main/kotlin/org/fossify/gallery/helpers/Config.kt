@@ -649,6 +649,10 @@ class Config(context: Context) : BaseConfig(context) {
         return ScreenTime.status(after, limits)
     }
 
+    var isKioskEnabled: Boolean
+        get() = prefs.getBoolean("kids_kiosk", false)
+        set(isEnabled) = prefs.edit().putBoolean("kids_kiosk", isEnabled).apply()
+
     var allowPinchZoom: Boolean
         get() = prefs.getBoolean("kids_allow_pinch_zoom", false)
         set(allow) = prefs.edit().putBoolean("kids_allow_pinch_zoom", allow).apply()

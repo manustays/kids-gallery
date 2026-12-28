@@ -1,5 +1,6 @@
 package org.fossify.gallery.activities
 
+import android.app.ActivityManager
 import android.content.Intent
 import android.database.ContentObserver
 import android.net.Uri
@@ -29,6 +30,7 @@ import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.parentAuth
 import org.fossify.gallery.extensions.updateDirectoryPath
 import org.fossify.gallery.helpers.ScreenTime
+import org.fossify.gallery.helpers.getPermissionToRequest
 import org.fossify.gallery.helpers.getPermissionsToRequest
 
 open class SimpleActivity : BaseSimpleActivity() {
@@ -37,6 +39,12 @@ open class SimpleActivity : BaseSimpleActivity() {
         private const val TICK_MS = 1_000L
         private const val BADGE_SHOW_MS = 2_500L
         private const val BADGE_POP_MS = 450L
+
+        /** Our screens now on show; 0 means the app left the screen. */
+        private var startedScreens = 0
+
+        /** Ask to pin once per visit, so declining doesn't bring Android's dialog back on every screen. */
+        private var wasPinAsked = false
     }
 
     private var dialog: AlertDialog? = null
@@ -45,6 +53,7 @@ open class SimpleActivity : BaseSimpleActivity() {
 
     /** Whether time on this screen counts as viewing, and running out of time closes it. */
     protected open val isScreenTimed = true
+    protected open val isPinnable = true
     private val tickHandler = Handler(Looper.getMainLooper())
 
     /** elapsedRealtime up to which viewing is counted, or null while the clock is stopped. */
@@ -121,6 +130,41 @@ open class SimpleActivity : BaseSimpleActivity() {
     override fun onResume() {
         super.onResume()
         if (!isAskingParent) startClock()
+        pinIfWanted()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        startedScreens++
+    }
+
+    override fun onStop() {
+        super.onStop()
+        startedScreens--
+        if (startedScreens == 0 && !isChangingConfigurations) wasPinAsked = false
+    }
+
+    private fun isPinned(): Boolean {
+        val state = getSystemService(ActivityManager::class.java).lockTaskModeState
+        return state != ActivityManager.LOCK_TASK_MODE_NONE
+    }
+
+    /** Kiosk mode: Android's screen pinning. Waits for media access, whose prompt needs the parent anyway. */
+    private fun pinIfWanted() {
+        val isReady = isPinnable && config.isKioskEnabled && hasPermission(getPermissionToRequest())
+        if (isReady && !wasPinAsked && !isPinned()) {
+            wasPinAsked = true
+            startLockTask()
+        }
+    }
+
+    protected fun unpin() {
+        if (!isPinned()) return
+        try {
+            stopLockTask()
+        } catch (_: SecurityException) {
+            // Pinned by hand from Recents, so Android lets only the person undo it.
+        }
     }
 
     override fun onPause() {

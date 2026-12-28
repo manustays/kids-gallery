@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.text.format.DateFormat
+import androidx.core.view.WindowCompat
 import org.fossify.commons.extensions.beVisibleIf
 import org.fossify.commons.extensions.viewBinding
 import org.fossify.gallery.R
@@ -45,6 +46,7 @@ class TimeUpActivity : SimpleActivity() {
 
     override fun onResume() {
         super.onResume()
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
         checkTime()
     }
 
