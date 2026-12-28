@@ -125,7 +125,8 @@ android {
         )
     }
 
-    namespace = project.property("APP_ID").toString()
+    // Only the application ID is ours. The namespace stays upstream's, so merges stay easy.
+    namespace = "org.fossify.gallery"
 
     lint {
         checkReleaseBuilds = false

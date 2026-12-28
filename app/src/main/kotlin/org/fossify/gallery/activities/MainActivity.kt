@@ -15,7 +15,6 @@ import androidx.recyclerview.widget.RecyclerView
 import org.fossify.commons.dialogs.CreateNewFolderDialog
 import org.fossify.commons.dialogs.FilePickerDialog
 import org.fossify.commons.dialogs.RadioGroupDialog
-import org.fossify.commons.extensions.appLaunched
 import org.fossify.commons.extensions.appLockManager
 import org.fossify.commons.extensions.areSystemAnimationsEnabled
 import org.fossify.commons.extensions.beGone
@@ -27,6 +26,7 @@ import org.fossify.commons.extensions.getDoesFilePathExist
 import org.fossify.commons.extensions.getFileCount
 import org.fossify.commons.extensions.getFilePublicUri
 import org.fossify.commons.extensions.getFilenameFromPath
+import org.fossify.commons.extensions.getInternalStoragePath
 import org.fossify.commons.extensions.getLatestMediaByDateId
 import org.fossify.commons.extensions.getLatestMediaId
 import org.fossify.commons.extensions.getMimeType
@@ -59,6 +59,7 @@ import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.extensions.toFileDirItem
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.extensions.underlineText
+import org.fossify.commons.extensions.updateSDCardPath
 import org.fossify.commons.extensions.viewBinding
 import org.fossify.commons.helpers.DAY_SECONDS
 import org.fossify.commons.helpers.FAVORITES
@@ -201,7 +202,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
-        appLaunched(BuildConfig.APPLICATION_ID)
+        appLaunchedQuietly()
 
         if (savedInstanceState == null) {
             config.temporarilyShowHidden = false
@@ -271,6 +272,14 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
 
         // just request the permission, tryLoadGallery will then trigger in onResume
         handleMediaPermissions()
+    }
+
+    /** The parts of commons' appLaunched() we need. The rest toggles icon aliases and asks for donations. */
+    private fun appLaunchedQuietly() {
+        config.internalStoragePath = getInternalStoragePath()
+        updateSDCardPath()
+        config.appId = BuildConfig.APPLICATION_ID
+        config.appRunCount++
     }
 
     private fun handleMediaPermissions(callback: (() -> Unit)? = null) {

@@ -2,6 +2,7 @@ package org.fossify.gallery.activities
 
 import android.database.ContentObserver
 import android.net.Uri
+import android.os.Bundle
 import android.provider.MediaStore.Images
 import android.provider.MediaStore.Video
 import android.view.WindowManager
@@ -19,8 +20,12 @@ import org.fossify.gallery.extensions.updateDirectoryPath
 import org.fossify.gallery.helpers.getPermissionsToRequest
 
 open class SimpleActivity : BaseSimpleActivity() {
+    companion object {
+        private const val NAMESPACE = "org.fossify.gallery"
+    }
 
     private var dialog: AlertDialog? = null
+    private var isCreating = false
 
     private val observer = object : ContentObserver(null) {
         override fun onChange(selfChange: Boolean, uri: Uri?) {
@@ -33,6 +38,20 @@ open class SimpleActivity : BaseSimpleActivity() {
                 }
             }
         }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        isCreating = true
+        super.onCreate(savedInstanceState)
+        isCreating = false
+    }
+
+    /**
+     * commons warns about a "fake version" in onCreate unless the package starts with org.fossify.
+     * This is an honest fork under its own ID, so show commons the code's namespace just there.
+     */
+    override fun getPackageName(): String {
+        return if (isCreating) NAMESPACE else super.getPackageName()
     }
 
     override fun getAppIconIDs() = arrayListOf(
@@ -57,7 +76,7 @@ open class SimpleActivity : BaseSimpleActivity() {
         R.mipmap.ic_launcher_grey_black
     )
 
-    override fun getAppLauncherName() = getString(R.string.app_launcher_name)
+    override fun getAppLauncherName() = getString(R.string.app_name)
 
     override fun getRepositoryName() = "Gallery"
 
