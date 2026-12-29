@@ -611,6 +611,12 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getStringSet("kids_whitelisted_folders", emptySet())!!
         set(folders) = prefs.edit().putStringSet("kids_whitelisted_folders", folders).apply()
 
+    /** Which page of search results an online topic gets its next pictures from. */
+    fun topicPage(topic: String) = prefs.getInt("kids_topic_page_${topic.lowercase()}", 1)
+
+    fun saveTopicPage(topic: String, page: Int) =
+        prefs.edit().putInt("kids_topic_page_${topic.lowercase()}", page).apply()
+
     var isTimeLimitEnabled: Boolean
         get() = prefs.getBoolean("kids_time_limit_enabled", true)
         set(isEnabled) = prefs.edit().putBoolean("kids_time_limit_enabled", isEnabled).apply()

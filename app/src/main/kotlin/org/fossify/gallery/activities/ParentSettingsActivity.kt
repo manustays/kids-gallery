@@ -2,6 +2,8 @@ package org.fossify.gallery.activities
 
 import android.os.Bundle
 import android.text.format.DateFormat
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -15,11 +17,17 @@ import org.fossify.gallery.databinding.ActivityParentSettingsBinding
 import org.fossify.gallery.databinding.ItemParentSettingBinding
 import org.fossify.gallery.databinding.ItemParentSettingSectionBinding
 import org.fossify.gallery.databinding.ItemParentSettingSwitchBinding
+import org.fossify.gallery.dialogs.ReviewPicturesDialog
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.isWhitelisted
 import org.fossify.gallery.extensions.pickNumber
+import org.fossify.gallery.extensions.pickText
 import org.fossify.gallery.helpers.MediaFetcher
+import org.fossify.gallery.helpers.OnlinePicture
+import org.fossify.gallery.helpers.OnlineTopics
+import org.fossify.gallery.helpers.PixabayException
 import org.fossify.gallery.helpers.ScreenTime
+import org.fossify.gallery.helpers.TopicStore
 import java.io.File
 import java.util.Date
 
@@ -47,6 +55,11 @@ class ParentSettingsActivity : SimpleActivity() {
     /** Bring one row up to date with the config; all run after every change. */
     private val rowUpdaters = mutableListOf<() -> Unit>()
 
+    private val topics by lazy { OnlineTopics(this) }
+
+    /** A dialog that may still be open when the parent leaves. */
+    private var openDialog: AlertDialog? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!isUnlocked) {
@@ -62,6 +75,7 @@ class ParentSettingsActivity : SimpleActivity() {
         setupMaterialScrollListener(binding.parentSettingsScrollview, binding.parentSettingsAppbar)
         addScreenTimeRows()
         addFolderRows()
+        addTopicRows()
         addGridRows()
         addViewingRows()
         updateTextColors(binding.parentSettingsHolder)
@@ -81,6 +95,7 @@ class ParentSettingsActivity : SimpleActivity() {
 
     override fun onStop() {
         super.onStop()
+        openDialog?.dismiss()
         if (!isChangingConfigurations) {
             isUnlocked = false
             finish()
@@ -146,6 +161,27 @@ class ParentSettingsActivity : SimpleActivity() {
         )
     }
 
+    private fun addTopicRows() {
+        addSection(R.string.kids_topics)
+        addRow(
+            title = R.string.kids_topic_add,
+            value = { getString(R.string.kids_topic_add_summary) },
+            onClick = ::addTopic
+        )
+        addRow(
+            title = R.string.kids_topic_list,
+            value = {
+                topics.topics().joinToString { it.name }.ifEmpty { getString(R.string.kids_topic_none) }
+            },
+            onClick = ::chooseTopic
+        )
+        addRow(
+            title = R.string.kids_key,
+            value = { getString(if (topics.key.isEmpty()) R.string.kids_key_hint else R.string.kids_key_set) },
+            onClick = { askKey {} }
+        )
+    }
+
     private fun addGridRows() {
         addSection(R.string.kids_grid)
         addSwitch(
@@ -192,9 +228,163 @@ class ParentSettingsActivity : SimpleActivity() {
         ScreenTime.Status.DoneToday -> getString(R.string.kids_used_up)
     }
 
+    private fun askKey(onSet: () -> Unit) = pickText(
+        title = R.string.kids_key,
+        hint = R.string.kids_key_hint,
+        current = topics.key,
+        problemWith = { null }
+    ) {
+        topics.key = it
+        updateRows()
+        if (it.isNotEmpty()) onSet()
+    }
+
+    private fun addTopic() {
+        if (topics.key.isEmpty()) {
+            askKey(::addTopic)
+            return
+        }
+
+        pickText(
+            title = R.string.kids_topic_add,
+            hint = R.string.kids_topic_name,
+            problemWith = { name ->
+                when {
+                    !TopicStore.isValidName(name) -> R.string.kids_topic_name_rules
+                    topics.topics().any { it.name.equals(name, true) } -> R.string.kids_topic_exists
+                    else -> null
+                }
+            }
+        ) { reviewPictures(it, isNew = true, page = 1) }
+    }
+
+    private fun chooseTopic() {
+        val folders = topics.topics()
+        if (folders.isEmpty()) {
+            addTopic()
+            return
+        }
+
+        getAlertDialogBuilder()
+            .setTitle(R.string.kids_topic_list)
+            .setItems(folders.map { it.name }.toTypedArray()) { _, index -> changeTopic(folders[index]) }
+            .setNegativeButton(org.fossify.commons.R.string.cancel, null)
+            .show()
+    }
+
+    private fun changeTopic(folder: File) {
+        val actions = arrayOf(getString(R.string.kids_topic_refresh), getString(R.string.kids_topic_delete))
+        getAlertDialogBuilder()
+            .setTitle(folder.name)
+            .setItems(actions) { _, index ->
+                if (index == 0) {
+                    reviewPictures(folder.name, isNew = false, page = config.topicPage(folder.name))
+                } else {
+                    confirmDelete(folder)
+                }
+            }
+            .setNegativeButton(org.fossify.commons.R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmDelete(folder: File) {
+        getAlertDialogBuilder()
+            .setMessage(getString(R.string.kids_topic_delete_confirm, folder.name))
+            .setPositiveButton(R.string.kids_topic_delete) { _, _ ->
+                ensureBackgroundThread {
+                    topics.delete(folder)
+                    onTopicsChanged()
+                }
+            }
+            .setNegativeButton(org.fossify.commons.R.string.cancel, null)
+            .show()
+    }
+
+    /** Search, then let the parent untick pictures. Nothing is kept unless they tap Save. */
+    private fun reviewPictures(topic: String, isNew: Boolean, page: Int) {
+        val busy = showBusy(R.string.kids_searching)
+        ensureBackgroundThread {
+            val result = runCatching { topics.search(topic, page) }
+            whenAlive {
+                busy.dismiss()
+                val batch = result.getOrNull()
+                when {
+                    batch == null -> toast(messageFor(result.exceptionOrNull()), Toast.LENGTH_LONG)
+                    batch.pictures.isEmpty() -> toast(R.string.kids_search_empty)
+                    else -> openDialog = ReviewPicturesDialog(
+                        activity = this,
+                        batch = batch,
+                        onOther = { reviewPictures(topic, isNew, batch.nextPage) },
+                        onSave = { savePictures(topic, isNew, it, batch.nextPage) }
+                    ).dialog
+                }
+            }
+        }
+    }
+
+    private fun messageFor(error: Throwable?) = when ((error as? PixabayException)?.problem) {
+        PixabayException.Problem.WRONG_KEY -> R.string.kids_key_wrong
+        PixabayException.Problem.BUSY -> R.string.kids_search_busy
+        else -> R.string.kids_search_failed
+    }
+
+    /** Goes on after the parent leaves, unless there is something to ask: then nothing changes. */
+    private fun savePictures(topic: String, isNew: Boolean, pictures: List<OnlinePicture>, nextPage: Int) {
+        val busy = showBusy(R.string.kids_downloading)
+        ensureBackgroundThread {
+            val staged = topics.download(pictures)
+            val count = staged.list().orEmpty().size
+            val save = {
+                val isSaved = topics.save(topic, staged, isNew, nextPage)
+                val message = if (isSaved) {
+                    getString(R.string.kids_topic_saved, topic, count)
+                } else {
+                    getString(R.string.kids_topic_not_saved)
+                }
+                applicationContext.toast(message, Toast.LENGTH_LONG)
+                onTopicsChanged()
+            }
+
+            if (count == pictures.size) save()
+            whenAlive(orElse = { staged.deleteRecursively() }) {
+                busy.dismiss()
+                when (count) {
+                    pictures.size -> Unit
+                    0 -> {
+                        staged.deleteRecursively()
+                        toast(R.string.kids_search_failed, Toast.LENGTH_LONG)
+                    }
+
+                    else -> openDialog = getAlertDialogBuilder()
+                        .setMessage(getString(R.string.kids_topic_some_saved, count, pictures.size))
+                        .setPositiveButton(R.string.kids_save) { _, _ -> ensureBackgroundThread { save() } }
+                        .setNegativeButton(org.fossify.commons.R.string.cancel) { _, _ -> staged.deleteRecursively() }
+                        .setCancelable(false)
+                        .show()
+                }
+            }
+        }
+    }
+
+    private fun showBusy(message: Int): AlertDialog = getAlertDialogBuilder()
+        .setMessage(message)
+        .setCancelable(false)
+        .show()
+        .also { openDialog = it }
+
+    private fun onTopicsChanged() = whenAlive {
+        MediaActivity.mMedia.clear()
+        updateRows()
+    }
+
+    /** Run [action] on the main thread if this screen is still open, else [orElse]. */
+    private fun whenAlive(orElse: () -> Unit = {}, action: () -> Unit) = runOnUiThread {
+        if (isFinishing || isDestroyed) orElse() else action()
+    }
+
     /** Tick the only folders the child may see. */
     private fun chooseFolders() = ensureBackgroundThread {
-        val counts = MediaFetcher(applicationContext).getMediaFolderCounts()
+        val counts = MediaFetcher(applicationContext).getMediaFolderCounts() + topics.counts()
         // Keep ticked folders that are empty right now, so they can still be unticked.
         val folders = (counts.keys + config.whitelistedFolders)
             .distinctBy { it.lowercase() }
@@ -212,7 +402,10 @@ class ParentSettingsActivity : SimpleActivity() {
     private fun showFolderPicker(folders: List<String>, counts: Map<String, Int>) {
         val checked = folders.map { it.isWhitelisted(config.whitelistedFolders) }.toBooleanArray()
         val labels = folders.map {
-            val path = it.removePrefix(config.internalStoragePath)
+            val path = when {
+                topics.isTopic(it) -> getString(R.string.kids_topic_folder)
+                else -> it.removePrefix(config.internalStoragePath)
+            }
             getString(R.string.kids_folder_label, File(it).name, counts[it] ?: 0, path)
         }
 

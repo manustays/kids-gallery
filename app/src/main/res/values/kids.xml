@@ -30,6 +30,37 @@
     <string name="kids_choose_folders" translatable="false">Folders the child can see</string>
     <string name="kids_no_folders" translatable="false">None chosen. The gallery is empty.</string>
     <string name="kids_folder_label" translatable="false">%1$s (%2$d)\n%3$s</string>
+    <string name="kids_topics" translatable="false">Online topics</string>
+    <string name="kids_topic_folder" translatable="false">Online topic</string>
+    <string name="kids_topic_add" translatable="false">Add a topic</string>
+    <string name="kids_topic_add_summary" translatable="false">Something your child likes, such as fire trucks. You choose the pictures.</string>
+    <string name="kids_topic_name" translatable="false">Topic name</string>
+    <string name="kids_topic_name_rules" translatable="false">Use up to 40 letters, digits and spaces.</string>
+    <string name="kids_topic_exists" translatable="false">There is already a topic with this name.</string>
+    <string name="kids_topic_list" translatable="false">Your topics</string>
+    <string name="kids_topic_none" translatable="false">None yet</string>
+    <string name="kids_topic_refresh" translatable="false">Get new pictures</string>
+    <string name="kids_topic_delete" translatable="false">Delete</string>
+    <string name="kids_topic_delete_confirm" translatable="false">Delete the topic \"%1$s\" and its pictures?</string>
+    <string name="kids_topic_saved" translatable="false">\"%1$s\" saved, %2$d pictures</string>
+    <string name="kids_topic_not_saved" translatable="false">Couldn\'t save the pictures. Nothing was changed.</string>
+    <string name="kids_topic_some_saved" translatable="false">Only %1$d of %2$d pictures could be downloaded. Save these?</string>
+    <string name="kids_key" translatable="false">Pixabay key</string>
+    <string name="kids_key_hint" translatable="false">Free from pixabay.com/api/docs, after signing in</string>
+    <string name="kids_key_set" translatable="false">Set</string>
+    <string name="kids_key_wrong" translatable="false">Pixabay didn\'t accept the key. Check it in parent settings.</string>
+    <string name="kids_searching" translatable="false">Looking for pictures…</string>
+    <string name="kids_downloading" translatable="false">Downloading pictures…</string>
+    <string name="kids_search_busy" translatable="false">Too many searches. Try again in a minute.</string>
+    <string name="kids_search_failed" translatable="false">Couldn\'t reach Pixabay. Check the internet connection and try again.</string>
+    <string name="kids_search_empty" translatable="false">No pictures found. Try another word.</string>
+    <string name="kids_review_title" translatable="false">Pictures from Pixabay</string>
+    <string name="kids_review_hint" translatable="false">Untick any you don\'t want your child to see. Scroll to the end to save.</string>
+    <string name="kids_review_picture" translatable="false">Picture %1$d</string>
+    <string name="kids_review_ticked" translatable="false">Ticked</string>
+    <string name="kids_review_unticked" translatable="false">Not ticked</string>
+    <string name="kids_other_pictures" translatable="false">Other pictures</string>
+    <string name="kids_save" translatable="false">Save</string>
     <string name="kids_grid" translatable="false">Grid</string>
     <string name="kids_pinch" translatable="false">Pinch to change grid size</string>
     <string name="kids_folder_columns" translatable="false">Folder columns</string>

@@ -13,6 +13,9 @@
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
 
+    <!-- Online topics: used only while a parent searches in parent settings, see OnlineTopics. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- The parent lock. commons removes this permission, so ask for it again. -->
     <uses-permission
         android:name="android.permission.USE_BIOMETRIC"
